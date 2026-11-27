@@ -34,3 +34,7 @@ Thumbs.db
 
 # Local Claude session notes
 tts_claude_session.txt
+
+# Editor swap files
+*.swp
+*.swo
