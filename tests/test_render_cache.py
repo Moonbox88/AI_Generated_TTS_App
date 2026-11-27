@@ -39,13 +39,22 @@ class RenderCacheTests(unittest.TestCase):
         self.assertTrue(self.cache.export(KEY, str(self.out / "a.wav")))
         data, rate = sf.read(str(self.out / "a.wav"), dtype="float32")
         self.assertEqual((data.size, rate), (100, 24000))
-        self.assertEqual((self.out / "a.txt").read_text(encoding="utf-8"), "Bonjour.")
+        self.assertEqual((self.out / "a.translated.txt").read_text(encoding="utf-8"),
+                         "Bonjour.")
+
+    def test_source_document_next_to_output_is_not_overwritten(self):
+        # Load report.txt, translate, save report.wav in the same folder.
+        source = self.out / "report.txt"
+        source.write_text("Original.", encoding="utf-8")
+        self.cache.store(KEY, self.render(), "Bonjour.")
+        self.cache.export(KEY, str(self.out / "report.wav"))
+        self.assertEqual(source.read_text(encoding="utf-8"), "Original.")
 
     def test_no_txt_without_translation(self):
         key = RenderKey("Hello.", "a", "af_heart", 1.0, translate=False)
         self.cache.store(key, self.render(), None)
         self.assertTrue(self.cache.export(key, str(self.out / "a.wav")))
-        self.assertFalse((self.out / "a.txt").exists())
+        self.assertFalse((self.out / "a.translated.txt").exists())
 
     def test_any_input_change_is_a_miss(self):
         self.cache.store(KEY, self.render(), "Bonjour.")

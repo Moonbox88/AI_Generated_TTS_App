@@ -8,6 +8,7 @@ import sys
 
 import tts
 from parsers import extract_text
+from render_cache import transcript_path
 from translator import iter_translate
 from tts import speak
 from voices import (AUTO_DETECT, DEFAULT_LANG, DEFAULT_SOURCE, DEFAULT_VOICE,
@@ -149,6 +150,14 @@ def main():
     if args.no_play and not args.output:
         print("Error: --no-play requires --output.", file=sys.stderr)
         sys.exit(1)
+    if args.output and args.file:
+        # Neither the audio nor its transcript may land on the input document.
+        source_file = pathlib.Path(args.file).resolve()
+        for target in (pathlib.Path(args.output), transcript_path(args.output)):
+            if target.resolve() == source_file:
+                print(f"Error: saving to {target} would overwrite the input file.",
+                      file=sys.stderr)
+                sys.exit(1)
 
     segments = [text]
     translated: list[str] = []
@@ -191,7 +200,7 @@ def main():
     if args.output:
         print(f"Saved to {args.output}")
     if translated and args.output:
-        txt_path = pathlib.Path(args.output).with_suffix(".txt")
+        txt_path = transcript_path(args.output)
         txt_path.write_text("\n\n".join(translated), encoding="utf-8")
         print(f"Translated text saved to {txt_path}")
 

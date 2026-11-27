@@ -449,7 +449,7 @@ class App(tk.Tk):
 
         Consumed on the synthesis thread, so the first translated paragraph
         is speaking while later ones are still being fetched. Every piece is
-        appended to `collected` for the preview and the saved .txt.
+        appended to `collected` for the preview and the saved .translated.txt.
         """
         if not self._wants_translation(job):
             yield text

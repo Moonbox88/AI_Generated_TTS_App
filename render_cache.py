@@ -55,22 +55,33 @@ class RenderCache:
     def export(self, key: RenderKey, output: str) -> bool:
         """Write the cached render to `output` if it matches `key`.
 
-        Also writes the translated text next to it as .txt, as a fresh Save
-        would. Returns False on a miss; the caller must then synthesise.
+        Also writes the translated text next to it (see transcript_path), as
+        a fresh Save would. Returns False on a miss; the caller must then
+        synthesise.
         """
         with self._lock:  # held so store() can't delete the file mid-copy
             if key != self._key or self._path is None or not self._path.is_file():
                 return False
             write_audio(self._path, output)
             if self._translated is not None:
-                pathlib.Path(output).with_suffix(".txt").write_text(
-                    self._translated, encoding="utf-8")
+                transcript_path(output).write_text(self._translated, encoding="utf-8")
             return True
 
     def close(self) -> None:
         with self._lock:
             self._key = self._path = None
         shutil.rmtree(self._dir, ignore_errors=True)
+
+
+def transcript_path(output: str) -> pathlib.Path:
+    """Where the translated text for audio saved at `output` goes.
+
+    "report.wav" -> "report.translated.txt". Not plain "report.txt": the
+    user's source document is often exactly that file, sitting in the same
+    folder, and saving audio must never overwrite it.
+    """
+    target = pathlib.Path(output)
+    return target.with_name(target.stem + ".translated.txt")
 
 
 def write_audio(source_wav: pathlib.Path, output: str) -> None:
