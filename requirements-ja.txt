@@ -3,4 +3,4 @@
 # Windows: requires Visual Studio Build Tools with "Desktop development with C++"
 #          https://visualstudio.microsoft.com/visual-cpp-build-tools/
 
-pyopenjtalk
+pyopenjtalk==0.4.1

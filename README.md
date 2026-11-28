@@ -28,7 +28,9 @@ No other data is collected or sent. The only file the app keeps is your theme pr
 
 ## Requirements
 
-- Python 3.10–3.12
+- Python 3.10–3.12 (Kokoro does not support 3.13+). If your system only has a newer
+  Python, e.g. Ubuntu 26.04, get one with [uv](https://docs.astral.sh/uv/):
+  `uv python install 3.12 && uv venv --python 3.12 .venv`
 - Linux: `espeak-ng`, `libportaudio2`
 
 ```bash
@@ -44,6 +46,9 @@ python3 -m venv .venv
 source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
+
+Versions are pinned exactly and tested together; this includes spaCy's English model,
+so nothing is installed at runtime.
 
 ## Usage
 

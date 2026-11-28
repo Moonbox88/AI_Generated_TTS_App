@@ -41,12 +41,16 @@ Otherwise, ask the user before installing anything, then:
    - Fedora: `sudo dnf install espeak-ng portaudio`
    - macOS: `brew install espeak-ng portaudio`
    - Windows: no extra packages needed.
-2. **Python 3.10–3.12** must be available. Newer versions may lack PyTorch
-   wheels. If only a newer Python exists, tell the user rather than guessing.
+2. **Python 3.10–3.12** is required: Kokoro and misaki do not install on
+   3.13+. Recent distributions (e.g. Ubuntu 26.04) ship only newer Pythons.
+   If `python3.12`/`python3.11`/`python3.10` are all missing, ask the user
+   whether to fetch a standalone 3.12 with [uv](https://docs.astral.sh/uv/)
+   (`uv python install 3.12`, no sudo needed), then use
+   `uv venv --python 3.12 "$TTS_HOME/.venv"` and `uv pip install` below.
 3. **App:**
    ```bash
    TTS_HOME="${TTS_HOME:-$HOME/.local/share/local-tts}"
-   git clone --depth 1 --branch <RELEASE_TAG> https://github.com/Moonbox88/AI_Generated_TTS_App.git "$TTS_HOME"
+   git clone --depth 1 --branch v1.0.0 https://github.com/Moonbox88/AI_Generated_TTS_App.git "$TTS_HOME"
    python3.12 -m venv "$TTS_HOME/.venv"        # or python3.11 / python3.10
    "$TTS_HOME/.venv/bin/pip" install -r "$TTS_HOME/requirements.txt"
    ```
