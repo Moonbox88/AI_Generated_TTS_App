@@ -37,6 +37,21 @@ class SentenceSplitTests(unittest.TestCase):
         self.assertEqual(self.split("Version 2.5 is out."), ["Version 2.5 is out."])
 
 
+def wait_for_audio(test, playback, timeout=120):
+    """Wait until the first chunk is synthesised (first run may load the model).
+
+    Fails at once with the real error if synthesis dies first, instead of
+    waiting forever: the error is raised on the producer thread and would
+    otherwise only show up as a hang.
+    """
+    deadline = time.monotonic() + timeout
+    while playback.sample_rate is None and time.monotonic() < deadline:
+        if playback.is_finished:
+            test.fail(f"synthesis failed before producing audio: {playback.error!r}")
+        time.sleep(0.02)
+    test.assertIsNotNone(playback.sample_rate, f"no audio within {timeout} s")
+
+
 @unittest.skipIf(os.environ.get("TTS_SKIP_SYNTH"), "TTS_SKIP_SYNTH set")
 class StopLatencyTests(unittest.TestCase):
     def tearDown(self):
@@ -47,10 +62,7 @@ class StopLatencyTests(unittest.TestCase):
             out = pathlib.Path(tmp) / "out.wav"
             playback = tts.speak(LONG_TEXT, voice="af_heart",
                                  output_file=str(out), play=False)
-            deadline = time.monotonic() + 120  # first run may load the model
-            while playback.sample_rate is None and time.monotonic() < deadline:
-                time.sleep(0.02)
-            self.assertIsNotNone(playback.sample_rate, "no audio was produced")
+            wait_for_audio(self, playback)
 
             start = time.monotonic()
             playback.stop()
@@ -64,8 +76,7 @@ class StopLatencyTests(unittest.TestCase):
 
     def test_shutdown_waits_for_threads_and_blocks_new_jobs(self):
         playback = tts.speak(LONG_TEXT, voice="af_heart", play=False)
-        while playback.sample_rate is None:
-            time.sleep(0.02)
+        wait_for_audio(self, playback)
         self.assertTrue(tts.shutdown(timeout=10))
         self.assertTrue(playback.is_cancelled)
         self.assertEqual(tts._threads, set())
@@ -84,6 +95,8 @@ class ExitDuringSynthesisTests(unittest.TestCase):
             import tts
             p = tts.speak({LONG_TEXT!r}, voice="af_heart", play=False)
             while p.sample_rate is None:
+                if p.is_finished:
+                    sys.exit(f"synthesis failed: {{p.error!r}}")
                 time.sleep(0.02)
             sys.exit(0 if tts.shutdown(timeout=10) else 3)
         """)
