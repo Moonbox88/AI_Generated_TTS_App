@@ -22,7 +22,7 @@ Releases are git tags; the skill clones the `v1.0.0` tag.
 ```bash
 python -m venv .venv            # must be 3.10-3.12
 pip install -r requirements.txt -r requirements-ja.txt pytest
-python -m pytest -q tests       # 51 tests, ~2 min after models are cached
+python -m pytest -q tests       # 58 tests, ~2 min after models are cached
 TTS_SKIP_SYNTH=1 python -m pytest -q tests   # fast, skips real-model tests
 ```
 
@@ -72,7 +72,7 @@ Run these in order on Windows and report the results. The Linux baseline
      "Desktop development with C++". Try it. If it can't build, continue without it
      and expect the Japanese (`j`) tests and selftest line to fail. Record that; it
      is not a regression.
-4. **Tests:** `python -m pytest -q tests` should give 51 passed. Audio tests use
+4. **Tests:** `python -m pytest -q tests` should give 58 passed. Audio tests use
    `play=False`, so no speakers are needed.
 5. **CLI smoke test:**
    `python main.py -t "Hello from Windows." -o out.wav --no-play` should write a

@@ -113,7 +113,31 @@ def _resolve_voice(args, parser) -> str:
     return selected.id
 
 
+def _use_utf8_stdio() -> None:
+    """Read and write the console as UTF-8 on every platform.
+
+    On Windows, Python uses the ANSI code page (usually cp1252) whenever a
+    stream is a pipe or file, which is how agents run this CLI. Printing a
+    translation into Japanese, or even the "→" in the status line, then
+    raises UnicodeEncodeError, and UTF-8 piped into --stdin is misread.
+    Output that still can't be encoded is replaced rather than crashing.
+    """
+    for name, errors in (("stdin", "strict"), ("stdout", "replace"), ("stderr", "replace")):
+        stream = getattr(sys, name)
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:  # None (no console) or a replaced stream
+            continue
+        try:
+            reconfigure(encoding="utf-8", errors=errors)
+        except (ValueError, OSError):  # e.g. stdin already read from
+            pass
+
+
+EOF_KEY = "Ctrl+Z then Enter" if sys.platform == "win32" else "Ctrl+D"
+
+
 def main():
+    _use_utf8_stdio()
     parser = build_parser()
 
     if "--list-voices" in sys.argv:
@@ -139,7 +163,7 @@ def main():
         text = args.text
     else:  # stdin
         if sys.stdin.isatty():
-            print("Reading from stdin (Ctrl+D to finish):")
+            print(f"Reading from stdin ({EOF_KEY} to finish):")
         text = sys.stdin.read()
 
     if not text.strip():

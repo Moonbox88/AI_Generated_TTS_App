@@ -109,7 +109,6 @@ checking the translation.
 | `PortAudioError` / no output device | Use `--no-play -o file.wav` |
 | `espeak` / phonemizer errors | `espeak-ng` system package is missing (setup step 1) |
 | `Unsupported file type` | Only `.txt`, `.pdf`, `.docx` are accepted. Convert other formats to text first |
-| `'utf-8' codec can't decode` on a `.txt` | The file isn't UTF-8. Re-save it as UTF-8 |
 
 ## Licences
 

@@ -1,5 +1,6 @@
 """Document parsers for txt, pdf, and docx files."""
 
+import codecs
 import pathlib
 import re
 from typing import Optional
@@ -37,8 +38,29 @@ def clean_text(text: str) -> str:
     return text.strip()
 
 
+def decode_text(data: bytes) -> str:
+    """Decode a .txt file's bytes, accepting the encodings Windows editors save.
+
+    A byte-order mark wins (UTF-8 with BOM, or Notepad's "Unicode", which is
+    UTF-16), so the BOM is never read aloud. Otherwise UTF-8, and failing
+    that the Windows ANSI code page (cp1252), which older Notepad and Word
+    "Plain Text" exports use. latin-1 is the last resort: it accepts any
+    bytes, so a file always loads rather than failing outright.
+    """
+    if data.startswith(codecs.BOM_UTF8):
+        return data[len(codecs.BOM_UTF8):].decode("utf-8")
+    if data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+        return data.decode("utf-16")
+    for encoding in ("utf-8", "cp1252"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    return data.decode("latin-1")
+
+
 def parse_txt(path: pathlib.Path) -> str:
-    return clean_text(path.read_text(encoding="utf-8"))
+    return clean_text(decode_text(path.read_bytes()))
 
 
 def parse_pdf(path: pathlib.Path) -> str:

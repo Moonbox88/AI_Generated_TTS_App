@@ -700,9 +700,42 @@ class App(tk.Tk):
         if not clean:
             # A thread is still in native code (e.g. downloading a model).
             # Skip interpreter teardown rather than crash during it.
-            sys.stdout.flush()
-            sys.stderr.flush()
+            for stream in (sys.stdout, sys.stderr):
+                if stream is not None:
+                    stream.flush()
             os._exit(0)
+
+
+LOG_NAME = "TextToSpeech.log"
+LOG_MAX_BYTES = 1_000_000
+
+
+def ensure_std_streams(log_dir: pathlib.Path | None = None) -> pathlib.Path | None:
+    """Give a windowed build somewhere to write, if it has no console.
+
+    A Windows exe built with console=False starts with sys.stdout and
+    sys.stderr set to None. Libraries assume they exist: the Hugging Face
+    download progress bar (tqdm) writes to stderr and fails with
+    "'NoneType' object has no attribute 'write'", so the first model
+    download would fail inside the app. Missing streams go to a log file in
+    the settings folder instead, which also keeps errors for bug reports;
+    if that can't be opened, to os.devnull. Returns the log path, or None
+    if nothing needed redirecting (or only devnull could be used).
+    """
+    missing = [name for name in ("stdout", "stderr") if getattr(sys, name) is None]
+    if not missing:
+        return None
+    path = (log_dir or settings.config_dir()) / LOG_NAME
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        # Start afresh once it grows, so the log can't fill the disk.
+        mode = "w" if path.is_file() and path.stat().st_size > LOG_MAX_BYTES else "a"
+        stream = open(path, mode, encoding="utf-8", errors="replace", buffering=1)
+    except OSError:
+        path, stream = None, open(os.devnull, "w", encoding="utf-8")
+    for name in missing:
+        setattr(sys, name, stream)
+    return path
 
 
 _SELFTEST_TEXT = {
@@ -746,6 +779,7 @@ def selftest(report_path: str | None = None) -> int:
 
 
 if __name__ == "__main__":
+    ensure_std_streams()
     if "--selftest" in sys.argv:
         args = sys.argv[sys.argv.index("--selftest") + 1:]
         sys.exit(selftest(args[0] if args else None))
