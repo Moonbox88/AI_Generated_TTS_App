@@ -21,6 +21,12 @@ piper_binaries = collect_dynamic_libs("piper") + collect_dynamic_libs("onnxrunti
 # misaki -> phonemizer -> segments -> csvw -> language_tags, and each of those
 # reads data files at import time.
 espeak_datas, espeak_binaries, espeak_hiddenimports = collect_all("espeakng_loader")
+# Kokoro's English front end loads this spaCy model; if it is missing, misaki
+# tries to `pip install` it at runtime, which cannot work in a frozen app.
+# collect_all also copies its dist-info, which spacy.util.is_package() checks.
+spacy_model_datas, spacy_model_binaries, spacy_model_hiddenimports = collect_all("en_core_web_sm")
+# Japanese: fugashi reads the UniDic dictionary from unidic_lite/dicdir.
+unidic_datas = collect_data_files("unidic_lite")
 phonemizer_datas = []
 for pkg in ("phonemizer", "language_tags", "csvw", "segments", "jsonschema_specifications"):
     phonemizer_datas += collect_data_files(pkg)
@@ -28,11 +34,11 @@ for pkg in ("phonemizer", "language_tags", "csvw", "segments", "jsonschema_speci
 a = Analysis(
     ["gui.py"],
     pathex=[],
-    binaries=kokoro_binaries + misaki_binaries + sd_binaries + sf_binaries + piper_binaries + espeak_binaries,
+    binaries=kokoro_binaries + misaki_binaries + sd_binaries + sf_binaries + piper_binaries + espeak_binaries + spacy_model_binaries,
     datas=[
         ("assets/icon.png", "assets"),
         ("assets/icon.ico", "assets"),
-    ] + kokoro_datas + misaki_datas + sd_datas + sf_datas + piper_datas + espeak_datas + phonemizer_datas,
+    ] + kokoro_datas + misaki_datas + sd_datas + sf_datas + piper_datas + espeak_datas + phonemizer_datas + spacy_model_datas + unidic_datas,
     hiddenimports=[
         "misaki.en",
         "misaki.ja",
@@ -53,7 +59,7 @@ a = Analysis(
         "piper.phonemize_espeak",
         "piper.espeakbridge",
         "onnxruntime",
-    ] + kokoro_hiddenimports + misaki_hiddenimports + sd_hiddenimports + sf_hiddenimports + espeak_hiddenimports,
+    ] + kokoro_hiddenimports + misaki_hiddenimports + sd_hiddenimports + sf_hiddenimports + espeak_hiddenimports + spacy_model_hiddenimports,
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],

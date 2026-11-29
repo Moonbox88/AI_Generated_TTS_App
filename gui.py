@@ -731,7 +731,10 @@ def selftest(report_path: str | None = None) -> int:
             lines.append(f"{'PASS' if ok else 'FAIL'}  {code:<3} {voice:<22} "
                          f"{audio.size / rate if ok else 0:.2f}s @ {rate} Hz")
             failures += not ok
-        except Exception:
+        # SystemExit too: some dependencies (e.g. spaCy's model download)
+        # call sys.exit() on failure, which would otherwise end the whole
+        # selftest without writing a report.
+        except (Exception, SystemExit):
             failures += 1
             lines.append(f"FAIL  {code:<3} {voice:<22} "
                          + traceback.format_exc().strip().splitlines()[-1])
