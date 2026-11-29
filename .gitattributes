@@ -1,0 +1,8 @@
+# Keep line endings stable across Linux and Windows checkouts.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.sh text eol=lf
+
+*.png binary
+*.ico binary
+*.wav binary
