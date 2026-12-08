@@ -113,7 +113,21 @@ def _resolve_voice(args, parser) -> str:
     return selected.id
 
 
+def _use_utf8_stdio():
+    """Read and write UTF-8 on stdin/stdout/stderr.
+
+    On Windows, piped or redirected streams (how an agent runs this CLI) use
+    the ANSI code page, e.g. cp1252: printing "→" or translated CJK text raises
+    UnicodeEncodeError, and UTF-8 text sent to --stdin is misread. Same effect
+    as PYTHONUTF8=1, without relying on the caller to set it.
+    """
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
+        if stream is not None and hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
+
+
 def main():
+    _use_utf8_stdio()
     parser = build_parser()
 
     if "--list-voices" in sys.argv:

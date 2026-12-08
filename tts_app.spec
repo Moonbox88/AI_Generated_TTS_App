@@ -3,6 +3,7 @@
 #   Linux:   pyinstaller tts_app.spec
 #   Windows: pyinstaller tts_app.spec
 
+import os
 import sys
 from PyInstaller.utils.hooks import collect_all, collect_data_files, collect_dynamic_libs
 
@@ -27,6 +28,9 @@ espeak_datas, espeak_binaries, espeak_hiddenimports = collect_all("espeakng_load
 spacy_model_datas, spacy_model_binaries, spacy_model_hiddenimports = collect_all("en_core_web_sm")
 # Japanese: fugashi reads the UniDic dictionary from unidic_lite/dicdir.
 unidic_datas = collect_data_files("unidic_lite")
+# transformers (via kokoro) imports `kernels`, which reads
+# kernels/_internals/python_depends.json at import time.
+kernels_datas = collect_data_files("kernels")
 phonemizer_datas = []
 for pkg in ("phonemizer", "language_tags", "csvw", "segments", "jsonschema_specifications"):
     phonemizer_datas += collect_data_files(pkg)
@@ -38,7 +42,7 @@ a = Analysis(
     datas=[
         ("assets/icon.png", "assets"),
         ("assets/icon.ico", "assets"),
-    ] + kokoro_datas + misaki_datas + sd_datas + sf_datas + piper_datas + espeak_datas + phonemizer_datas + spacy_model_datas + unidic_datas,
+    ] + kokoro_datas + misaki_datas + sd_datas + sf_datas + piper_datas + espeak_datas + phonemizer_datas + spacy_model_datas + unidic_datas + kernels_datas,
     hiddenimports=[
         "misaki.en",
         "misaki.ja",
@@ -62,7 +66,8 @@ a = Analysis(
     ] + kokoro_hiddenimports + misaki_hiddenimports + sd_hiddenimports + sf_hiddenimports + espeak_hiddenimports + spacy_model_hiddenimports,
     hookspath=[],
     hooksconfig={},
-    runtime_hooks=[],
+    # Windowed builds have no stdout/stderr; see the hook for why that breaks.
+    runtime_hooks=[os.path.join(SPECPATH, "hooks", "rthook_stdio.py")],
     excludes=[],
     win_no_prefer_redirects=False,
     win_private_assemblies=False,

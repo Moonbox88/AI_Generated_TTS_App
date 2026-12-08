@@ -51,6 +51,12 @@ when a package's data files aren't bundled. Fix that in `tts_app.spec`
   timeout hangs forever; use `wait_for_audio()` in `tests/test_cancellation.py`.
 - **`SystemExit` from dependencies:** spaCy calls `sys.exit()` on a failed download.
   Catch `(Exception, SystemExit)` where a single failure must not end the run.
+- **Windowed exe has no stdout/stderr:** with `console=False`, `sys.stdout`/`sys.stderr`
+  are `None`, and kokoro's loguru sink and HF download progress bars crash on them.
+  `hooks/rthook_stdio.py` points them at the null device; keep it in the spec.
+- **Stray MSVCP140.dll on PATH (Windows):** PyInstaller bundles the first
+  `msvcp140.dll` it finds on PATH. An old one (e.g. in a JDK's `bin`) makes the exe
+  crash at start with 0xC0000005 in MSVCP140. Remove such dirs from PATH and build with `--clean`.
 - **Onefile temp space:** the executable unpacks its whole bundle into `TMPDIR`/`TEMP` on every
   start. A small or quota-limited temp dir makes it fail.
 
